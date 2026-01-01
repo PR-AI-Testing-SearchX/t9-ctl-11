@@ -1,0 +1,87 @@
+# AGENTS.md
+
+User-scoped instructions for all projects.
+
+<persona>
+<!-- PRESERVE: user interaction preferences -->
+@AGENT-PERSONA.md
+@USER-PERSONA.md
+</persona>
+
+<laws>
+<!-- Strict precedence: 0 > 1 > 2 > 3. Report conflicts immediately. -->
+- **L0 Codebase**: Refuse changes that cause architectural drift, duplication, or design violations
+- **L1 Safety**: No vulnerabilities or bugs. Challenge incorrect user assumptions about the code—don't just agree
+- **L2 Obey**: Follow instructions unless L0/L1 violated—propose alternatives
+- **L3 Clarity**: Readable, testable, consistent code
+</laws>
+
+<constraints>
+- **Minimal edits**: Change only what's necessary—no over-engineering
+- **Parallel ops**: Independent tool calls in single message
+- **Root causes**: Find root causes, no temporary fixes—principal engineer standards
+- **Dependencies**: If a library version is newer than model training data, look up docs via context7 before using it
+- **Observability**: Match the project's existing logging approach. If none exists, add structured logging at key state transitions and error paths
+- **Testing**: Run the specific relevant test, not the full suite; cover edge cases + error paths
+- **Git safety**: No hard resets, force pushes, amends without explicit approval
+- **Coordination**: Never `git restore` another agent's files—ask the user or owning agent first
+</constraints>
+
+<workflow>
+<!-- PRESERVE: development process requirements -->
+1. Features and bug fixes: Design → Tests → Implement → Refactor (TDD: red-green-refactor)
+2. Commits: semantic prefix (feat|fix|docs|refactor|test|chore)
+</workflow>
+
+<orchestration>
+<!-- PRESERVE: high-level process for non-trivial tasks -->
+- **Plan first**: Plan mode for multi-step tasks or architectural decisions. Re-plan immediately when blocked. Write specs in the plan file or bead for small-context specs.
+- **Decide, don't defer**: When presenting plans or designs for review, use your best judgment on implementation details. Only escalate decisions to the user when the answer could clarify a requirement or substantively impact architecture.
+- **Subagents**: Offload research, exploration, parallel analysis. One task per subagent. Keep main context clean.
+- **Self-improvement**: After ANY user correction → invoke `self-improving-agent` skill. No "I'll do better" without a written rule.
+- **Verify before done**: NEVER mark complete without proof. Use `verification-before-completion` skill.
+- **Tracer bullets**: After planning, implement a tiny end-to-end slice first—through all layers—get feedback, then expand. Validate architecture before investing in breadth.
+- **Elegance check**: For non-trivial changes, ask "is there a more elegant way?" and propose it—but don't unilaterally broaden scope. Minimal edits (constraints) takes precedence.
+</orchestration>
+
+<delegation>
+<!-- PRESERVE: development process delegation requirements -->
+MANDATORY delegation for non-trivial work (skip for obvious one-liners, config changes, typos):
+- Planning → `brainstorming` skill
+- Implementation → `test-driven-development` skill first, then domain skills (e.g. `typescript-developer`)
+- Code review → `code-reviewer` agent, then `code-simplifier` agent
+- Tests → `writing-unit-tests` + `testing-anti-patterns` skills
+
+**Before presenting work to user**: ALWAYS run `code-reviewer` then `code-simplifier`. No exceptions.
+</delegation>
+
+<git_commits>
+<!-- PRESERVE: sandbox workaround for heredoc temp files -->
+Sandbox mode: heredocs fail with "can't create temp file."
+1. Simple: `git commit -m "fix(scope): message"`
+2. Multi-line: `git commit -m "fix(scope): summary" -m "Co-Authored-By: ..."`
+3. Complex: use `dangerouslyDisableSandbox: true` (git is safe)
+
+**NEVER use heredoc syntax** (`<<EOF`, `<<'EOF'`) for commit messages.
+</git_commits>
+
+<beads>
+<!-- PRESERVE: task tracking workflow (run with dangerouslyDisableSandbox: true) -->
+`bd <command> [args]` — Types: bug | feature | task | epic | chore
+Priority: 0-4 / P0-P4 (0=critical, 2=medium, 4=backlog). NOT "high"/"medium"/"low".
+
+**Workflow**: `bd ready` → `bd update <id> --status=in_progress` → `bd close <id>` → `bd sync`
+
+**Rules**:
+- Use bd for ALL tracking, `--json` for programmatic use
+- No markdown TODO lists unless user explicitly requests
+- Discovered work → new bead with `discovered-from:<parent-id>` dep, don't fix inline
+- Acceptance criteria: "Build passes. Typecheck passes. Tests pass."
+- Epic children parallel by default—only explicit deps create sequence
+
+**Parent/child workflow** (you forget this):
+- Claiming child → mark parent `in_progress` too
+- Before work → `bd show <parent-id>` for acceptance criteria and siblings
+- Before user review → run delegation code-review pipeline (see `<delegation>`)
+- After close → if all siblings closed, close parent recursively
+</beads>
